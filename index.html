@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M5 - Data Feed Simulator</title>
+    <!-- Using Tailwind CSS from CDN for rapid styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles inspired by the M5 video */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #0F172A; /* Dark blue-gray */
+            color: #E2E8F0; /* Light gray-blue text */
+        }
+        .panel {
+            background-color: #1E293B; /* Lighter blue-gray */
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .btn {
+            @apply px-4 py-2 rounded-md font-semibold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800;
+        }
+        .btn-green {
+            @apply bg-green-500 text-white hover:bg-green-600 focus:ring-green-400;
+        }
+        .dashboard-item {
+            @apply flex justify-between items-center py-3 px-4 border-b border-gray-700;
+        }
+        .dashboard-label {
+            @apply text-sm font-medium text-gray-400;
+        }
+        .dashboard-value {
+            @apply text-sm text-gray-200 font-mono;
+        }
+        .live-dot {
+            height: 10px;
+            width: 10px;
+            background-color: #4B5563; /* Gray */
+            border-radius: 50%;
+            display: inline-block;
+            animation: none;
+        }
+        .live-dot.active {
+            background-color: #22C55E; /* Green */
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        /* Style for file input */
+        input[type="file"] {
+            @apply text-sm text-gray-400 file:mr-4 file:py-2 file:px-4
+                   file:rounded-md file:border-0 file:text-sm file:font-semibold
+                   file:bg-blue-500 file:text-white
+                   hover:file:bg-blue-600;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <header class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-white">
+            M5Bank <span class="font-light">Data Feed Simulator</span>
+        </h1>
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-700 text-xs font-medium text-green-400">
+            <span id="live-indicator-dot" class="live-dot"></span>
+            <span id="live-indicator-text">OFFLINE</span>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Left Panel: Client API Data Stream -->
+        <div class="panel flex flex-col">
+            <div class="p-4 border-b border-gray-700">
+                <h2 class="font-semibold text-lg">Client API Data Stream</h2>
+            </div>
+            
+            <div class="p-4 space-y-4">
+                <div>
+                    <label for="json-upload" class="text-sm font-medium text-gray-400 mb-2 block">1. Upload Sensor Data JSON File</label>
+                    <input type="file" id="json-upload" accept=".json">
+                </div>
+                <button id="send-file-btn" class="btn btn-green w-full">2. Validate & Send to API</button>
+            </div>
+
+            <div class="p-4 flex-grow flex flex-col">
+                <h3 class="font-semibold mb-2">Feed Log:</h3>
+                <div id="feed-log" class="flex-grow bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto h-64 border border-gray-700">
+                    Waiting for file upload...
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: M5 Asset Dashboard (Mock) -->
+        <div class="panel">
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+                <h2 class="font-semibold text-lg">M5Bank Asset Dashboard</h2>
+                <span class="text-xs text-gray-400"><span id="dashboard-fields">0</span>/6 Fields</span>
+            </div>
+            
+            <div class="p-2">
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Partner:</span>
+                    <span id="dash-partner" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Facility ID:</span>
+                    <span id="dash-facilityId" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Asset ID:</span>
+                    <span id="dash-assetId" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Sensor ID:</span>
+                    <span id="dash-sensorId" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Measurement:</span>
+                    <span id.="dash-measurement" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Value:</span>
+                    <span id="dash-value" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item border-none">
+                    <span class="dashboard-label">Last API Status:</span>
+                    <span id="dash-apiStatus" class="dashboard-value">-</span>
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-700">
+                <h3 class="font-semibold mb-2">Last Received Data (Raw JSON):</h3>
+                <pre id="raw-json" class="bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto h-40 border border-gray-700">
+{
+  "message": "Awaiting data..."
+}
+                </pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const API_URL = "http://127.0.0.1:8000/intake/test"; // Matches M5 Spec
+        const API_KEY = "TEST_M5BANK_KEY_123"; // Must match .env or main.py fallback
+
+        // --- DOM Elements ---
+        const uploadInput = document.getElementById('json-upload');
+        const sendBtn = document.getElementById('send-file-btn');
+        const logBox = document.getElementById('feed-log');
+        const liveDot = document.getElementById('live-indicator-dot');
+        const liveText = document.getElementById('live-indicator-text');
+        const rawJsonBox = document.getElementById('raw-json');
+        
+        const dashboard = {
+            partner: document.getElementById('dash-partner'),
+            facilityId: document.getElementById('dash-facilityId'),
+            assetId: document.getElementById('dash-assetId'),
+            sensorId: document.getElementById('dash-sensorId'),
+            measurement: document.getElementById('dash-measurement'),
+            value: document.getElementById('dash-value'),
+            apiStatus: document.getElementById('dash-apiStatus'),
+            fields: document.getElementById('dashboard-fields')
+        };
+
+        // --- Functions ---
+        
+        function logMessage(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? 'text-red-400' : (type === 'success' ? 'text-green-400' : 'text-gray-400');
+            const entry = document.createElement('div');
+            entry.innerHTML = `<span class="text-gray-500">${timestamp}</span> <span class="${color}">${message}</span>`;
+            
+            const shouldScroll = logBox.scrollTop + logBox.clientHeight === logBox.scrollHeight;
+            logBox.appendChild(entry);
+            if (shouldScroll) {
+                logBox.scrollTop = logBox.scrollHeight;
+            }
+        }
+
+        function clearLogs() {
+            logBox.innerHTML = 'Logs cleared. Waiting for file...';
+        }
+
+        function setLiveStatus(active, text = 'OFFLINE') {
+            if (active) {
+                liveDot.classList.add('active');
+                liveText.textContent = text;
+                liveText.classList.add('text-green-400');
+                liveText.classList.remove('text-gray-400');
+            } else {
+                liveDot.classList.remove('active');
+                liveText.textContent = text;
+                liveText.classList.remove('text-green-400');
+                liveText.classList.add('text-gray-400');
+            }
+        }
+
+        function resetDashboard() {
+            Object.values(dashboard).forEach(el => {
+                if (el.id !== 'dashboard-fields') el.textContent = '-';
+            });
+            dashboard.fields.textContent = '0';
+            rawJsonBox.textContent = '{\n  "message": "Awaiting data..."\n}';
+            logMessage('Dashboard Reset');
+        }
+
+        function updateDashboard(data, status) {
+            let fieldCount = 0;
+            // Fields to display from the sensor data
+            const fields = ['partner', 'facilityId', 'assetId', 'sensorId', 'measurementType', 'value'];
+            
+            for (const key of fields) {
+                if (data[key] !== undefined) {
+                    let value = data[key];
+                    let el;
+
+                    // Map measurementType to dashboard.measurement
+                    if (key === 'measurementType') {
+                        el = dashboard.measurement;
+                    } else {
+                        el = dashboard[key];
+                    }
+
+                    if (el) {
+                         if (key === 'value') {
+                            value = `${parseFloat(value).toLocaleString()} ${data.unit || ''}`;
+                        }
+                        el.textContent = value;
+                        fieldCount++;
+                    }
+                }
+            }
+
+            dashboard.apiStatus.textContent = status;
+            dashboard.fields.textContent = fieldCount;
+            rawJsonBox.textContent = JSON.stringify(data, null, 2);
+        }
+
+        // --- Event Listeners ---
+        sendBtn.addEventListener('click', async () => {
+            setLiveStatus(true, 'BUSY');
+            const file = uploadInput.files[0];
+
+            if (!file) {
+                logMessage('No file selected.', 'error');
+                setLiveStatus(false);
+                return;
+            }
+
+            logMessage(`Reading file: ${file.name}...`);
+            let fileContent;
+            let jsonData;
+
+            try {
+                fileContent = await file.text();
+                // 1. Frontend Validation
+                jsonData = JSON.parse(fileContent);
+                logMessage('File is valid JSON.', 'success');
+                // The M5 spec expects a single object, but our API accepts a list.
+                // Let's ensure it's always a list for the API.
+                if (!Array.isArray(jsonData)) {
+                    jsonData = [jsonData];
+                    fileContent = JSON.stringify(jsonData); // Re-stringify as an array
+                }
+
+            } catch (e) {
+                logMessage(`Frontend Validation Failed: ${e.message}`, 'error');
+                setLiveStatus(false, 'ERROR');
+                rawJsonBox.textContent = JSON.stringify({ error: "Invalid JSON file", detail: e.message }, null, 2);
+                return;
+            }
+
+            logMessage(`Sending ${jsonData.length} record(s) to API...`);
+            
+            try {
+                // 2. POST to API
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: fileContent // Send the raw, valid JSON string
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    // Handle API errors (4xx, 5xx)
+                    throw new Error(result.error || 'API request failed');
+                }
+
+                // 3. Log success
+                logMessage(`API Success: ${result.message}`, 'success');
+                
+                // 4. Update Dashboard on success
+                // We'll update the dashboard with the *last* item in the received list
+                if (jsonData && jsonData.length > 0) {
+                    const lastItem = jsonData[jsonData.length - 1];
+                    updateDashboard(lastItem, `OK (${response.status})`);
+                }
+                setLiveStatus(true, 'LIVE');
+
+            } catch (error) {
+                // Handle fetch errors (network or API error)
+                const errorMessage = error.message.includes('Failed to fetch') 
+                    ? 'Failed to fetch (Is API running?)' 
+                    : error.message;
+
+                logMessage(`API Error: ${errorMessage}`, 'error');
+                dashboard.apiStatus.textContent = `Error (${errorMessage.slice(0, 20)}...)`;
+                rawJsonBox.textContent = JSON.stringify({ error: errorMessage, dataSent: jsonData }, null, 2);
+                setLiveStatus(false, 'ERROR');
+            }
+        });
+
+        // Clear logs on new file selection
+        uploadInput.addEventListener('change', () => {
+            clearLogs();
+            resetDashboard();
+            setLiveStatus(false);
+            logMessage('New file selected. Ready to validate and send.');
+        });
+        
+    </script>
+</body>
+</html>

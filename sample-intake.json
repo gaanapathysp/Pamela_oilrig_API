@@ -1,0 +1,36 @@
+[
+  {
+    "partner": "Kisosen Energy",
+    "M5Bankld": "KISOSEN-001",
+    "facilityId": "OILFIELD-DELTA-01",
+    "assetId": "MICROGRID-GENSET-01",
+    "sensorId": "GENSET-POWER-01",
+    "measurementType": "power_output_kw",
+    "unit": "kW",
+    "value": 482.3,
+    "periodStart": "2025-11-06T00:00:00Z",
+    "periodEnd": "2025-11-06T01:00:00Z",
+    "metadata": {
+      "sourceSystem": "SCADA",
+      "quality": "GOOD",
+      "notes": "Hourly average active power output"
+    }
+  },
+  {
+    "partner": "Transcendence USA",
+    "M5Bankld": "TRANSCENDENCE-001",
+    "facilityId": "OILFIELD-EAGLE-09",
+    "assetId": "GAS-SKID-01",
+    "sensorId": "GAS-FLOW-01",
+    "measurementType": "gas_flow_mcfh",
+    "unit": "MCF/h",
+    "value": 128.9,
+    "periodStart": "2025-11-06T01:00:00Z",
+    "periodEnd": "2025-11-06T02:00:00Z",
+    "metadata": {
+      "sourceSystem": "FLOWCOMPUTER",
+      "quality": "GOOD",
+      "notes": "Hourly average gas flow from associated gas into micro-grid"
+    }
+  }
+]
