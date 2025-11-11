@@ -1,7 +1,7 @@
 [
   {
     "partner": "Kisosen Energy",
-    "M5Bankld": "KISOSEN-001",
+    "CredainRWAId": "KISOSEN-001",
     "facilityId": "OILFIELD-DELTA-01",
     "assetId": "MICROGRID-GENSET-01",
     "sensorId": "GENSET-POWER-01",
@@ -18,7 +18,7 @@
   },
   {
     "partner": "Transcendence USA",
-    "M5Bankld": "TRANSCENDENCE-001",
+    "CredainRWAId": "TRANSCENDENCE-001",
     "facilityId": "OILFIELD-EAGLE-09",
     "assetId": "GAS-SKID-01",
     "sensorId": "GAS-FLOW-01",

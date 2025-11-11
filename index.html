@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>M5 - Data Feed Simulator</title>
+    <title>CredainRWA - Data Feed Simulator (Stage 1.5)</title>
     <!-- Using Tailwind CSS from CDN for rapid styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Custom styles inspired by the M5 video */
+        /* Custom styles inspired by the CredainRWA video */
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             background-color: #0F172A; /* Dark blue-gray */
@@ -25,8 +25,17 @@
         .btn-green {
             @apply bg-green-500 text-white hover:bg-green-600 focus:ring-green-400;
         }
+        .btn-gray {
+            @apply bg-gray-500 text-white hover:bg-gray-600 focus:ring-gray-400;
+        }
+         .btn-red {
+            @apply bg-red-500 text-white hover:bg-red-600 focus:ring-red-400;
+        }
+        .btn-blue {
+            @apply bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-400;
+        }
         .dashboard-item {
-            @apply flex justify-between items-center py-3 px-4 border-b border-gray-700;
+            @apply flex justify-between items-center py-2 px-4 border-b border-gray-700;
         }
         .dashboard-label {
             @apply text-sm font-medium text-gray-400;
@@ -50,19 +59,12 @@
             0%, 100% { opacity: 1; }
             50% { opacity: 0.5; }
         }
-        /* Style for file input */
-        input[type="file"] {
-            @apply text-sm text-gray-400 file:mr-4 file:py-2 file:px-4
-                   file:rounded-md file:border-0 file:text-sm file:font-semibold
-                   file:bg-blue-500 file:text-white
-                   hover:file:bg-blue-600;
-        }
     </style>
 </head>
 <body class="p-4 md:p-8">
     <header class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-white">
-            M5Bank <span class="font-light">Data Feed Simulator</span>
+            CredainRWA <span class="font-light">Data Feed Simulator (Stage 1.5)</span>
         </h1>
         <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-700 text-xs font-medium text-green-400">
             <span id="live-indicator-dot" class="live-dot"></span>
@@ -79,92 +81,154 @@
             </div>
             
             <div class="p-4 space-y-4">
-                <div>
-                    <label for="json-upload" class="text-sm font-medium text-gray-400 mb-2 block">1. Upload Sensor Data JSON File</label>
-                    <input type="file" id="json-upload" accept=".json">
+                <!-- Video-style "Start Feed" controls -->
+                <div class="grid grid-cols-4 gap-2">
+                    <button id="start-btn" class="btn btn-green">Start Feed</button>
+                    <button id="pause-btn" class="btn btn-gray" disabled>Pause</button>
+                    <button id="reset-btn" class="btn btn-red">Reset</button>
+                    <select id="speed-select" class="bg-gray-700 border border-gray-600 rounded-md text-sm px-2">
+                        <option value="2000">1x Speed</option>
+                        <option value="1000">2x Speed</option>
+                        <option value="500">4x Speed</option>
+                    </select>
                 </div>
-                <button id="send-file-btn" class="btn btn-green w-full">2. Validate & Send to API</button>
             </div>
 
             <div class="p-4 flex-grow flex flex-col">
                 <h3 class="font-semibold mb-2">Feed Log:</h3>
-                <div id="feed-log" class="flex-grow bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto h-64 border border-gray-700">
-                    Waiting for file upload...
+                <div id="feed-log" class="flex-grow bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto h-96 border border-gray-700">
+                    Press "Start Feed" to begin the simulation...
                 </div>
             </div>
         </div>
 
-        <!-- Right Panel: M5 Asset Dashboard (Mock) -->
+        <!-- Right Panel: CredainRWA Asset Dashboard (Stage 1.5) -->
         <div class="panel">
             <div class="p-4 border-b border-gray-700 flex justify-between items-center">
-                <h2 class="font-semibold text-lg">M5Bank Asset Dashboard</h2>
-                <span class="text-xs text-gray-400"><span id="dashboard-fields">0</span>/6 Fields</span>
+                <h2 class="font-semibold text-lg">CredainRWA Asset Dashboard</h2>
+                <span class="text-xs text-gray-400"><span id="dashboard-fields">0</span>/12 Fields</span>
             </div>
             
             <div class="p-2">
+                <!-- These fields match the CredainRWA video demo -->
                 <div class="dashboard-item">
-                    <span class="dashboard-label">Partner:</span>
-                    <span id="dash-partner" class="dashboard-value">-</span>
+                    <span class="dashboard-label">Asset Name:</span>
+                    <span id="dash-assetName" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Ledger Code:</span>
+                    <span id="dash-ledgerCode" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">MS Class:</span>
+                    <span id="dash-msClass" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Master Title ID:</span>
+                    <span id="dash-masterTitleId" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Token ID:</span>
+                    <span id="dash-tokenId" class="dashboard-value">-</span>
+                </div>
+                <div class="dashboard-item">
+                    <span class="dashboard-label">Site Name:</span>
+                    <span id="dash-siteName" class="dashboard-value">-</span>
                 </div>
                 <div class="dashboard-item">
                     <span class="dashboard-label">Facility ID:</span>
                     <span id="dash-facilityId" class="dashboard-value">-</span>
                 </div>
                 <div class="dashboard-item">
-                    <span class="dashboard-label">Asset ID:</span>
-                    <span id="dash-assetId" class="dashboard-value">-</span>
+                    <span class="dashboard-label">Latitude:</span>
+                    <span id="dash-latitude" class="dashboard-value">-</span>
                 </div>
                 <div class="dashboard-item">
-                    <span class="dashboard-label">Sensor ID:</span>
-                    <span id="dash-sensorId" class="dashboard-value">-</span>
+                    <span class="dashboard-label">Longitude:</span>
+                    <span id="dash-longitude" class="dashboard-value">-</span>
                 </div>
                 <div class="dashboard-item">
-                    <span class="dashboard-label">Measurement:</span>
-                    <span id="dash-measurement" class="dashboard-value">-</span>
+                    <span class="dashboard-label">Utilization %:</span>
+                    <span id="dash-utilization" class="dashboard-value">-</span>
                 </div>
                 <div class="dashboard-item">
-                    <span class="dashboard-label">Value:</span>
-                    <span id="dash-value" class="dashboard-value">-</span>
+                    <span class="dashboard-label">Sensor Type:</span>
+                    <span id="dash-sensorType" class="dashboard-value">-</span>
                 </div>
                 <div class="dashboard-item border-none">
                     <span class="dashboard-label">Last API Status:</span>
                     <span id="dash-apiStatus" class="dashboard-value">-</span>
                 </div>
             </div>
-            <div class="p-4 border-t border-gray-700">
-                <h3 class="font-semibold mb-2">Last Received Data (Raw JSON):</h3>
-                <pre id="raw-json" class="bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto h-40 border border-gray-700">
-{
-  "message": "Awaiting data..."
-}
-                </pre>
-            </div>
         </div>
     </div>
 
     <script>
         // --- Configuration ---
-        const API_URL = "http://127.0.0.1:8000/intake/test"; // Matches M5 Spec
-        const API_KEY = "TEST_M5BANK_KEY_123"; // Must match .env or main.py fallback
+        const API_URL = "http://127.0.0.1:8000/intake/test"; // Matches CredainRWA Spec
+        const API_KEY = "TEST_CREDAINRWA_KEY_123"; // Must match .env or main.py
+
+        // --- Sample Data (from sample-intake.json) ---
+        // This is our "feed"
+        const sampleData = [
+          {
+            "partner": "Kisosen Energy",
+            "CredainRWAId": "KISOSEN-001",
+            "facilityId": "OILFIELD-DELTA-01",
+            "assetId": "MICROGRID-GENSET-01",
+            "sensorId": "GENSET-POWER-01",
+            "measurementType": "power_output_kw",
+            "unit": "kW",
+            "value": 482.3,
+            "periodStart": "2025-11-06T00:00:00Z",
+            "periodEnd": "2025-11-06T01:00:00Z",
+            "metadata": { "sourceSystem": "SCADA", "quality": "GOOD" }
+          },
+          {
+            "partner": "Transcendence USA",
+            "CredainRWAId": "TRANSCENDENCE-001",
+            "facilityId": "OILFIELD-EAGLE-09",
+            "assetId": "GAS-SKID-01",
+            "sensorId": "GAS-FLOW-01",
+            "measurementType": "gas_flow_mcfh",
+            "unit": "MCF/h",
+            "value": 128.9,
+            "periodStart": "2025-11-06T01:00:00Z",
+            "periodEnd": "2025-11-06T02:00:00Z",
+            "metadata": { "sourceSystem": "FLOWCOMPUTER", "quality": "GOOD" }
+          }
+        ];
 
         // --- DOM Elements ---
-        const uploadInput = document.getElementById('json-upload');
-        const sendBtn = document.getElementById('send-file-btn');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const speedSelect = document.getElementById('speed-select');
         const logBox = document.getElementById('feed-log');
         const liveDot = document.getElementById('live-indicator-dot');
         const liveText = document.getElementById('live-indicator-text');
-        const rawJsonBox = document.getElementById('raw-json');
         
+        // Dashboard Elements
         const dashboard = {
-            partner: document.getElementById('dash-partner'),
+            assetName: document.getElementById('dash-assetName'),
+            ledgerCode: document.getElementById('dash-ledgerCode'),
+            msClass: document.getElementById('dash-msClass'),
+            masterTitleId: document.getElementById('dash-masterTitleId'),
+            tokenId: document.getElementById('dash-tokenId'),
+            siteName: document.getElementById('dash-siteName'),
             facilityId: document.getElementById('dash-facilityId'),
-            assetId: document.getElementById('dash-assetId'),
-            sensorId: document.getElementById('dash-sensorId'),
-            measurement: document.getElementById('dash-measurement'),
-            value: document.getElementById('dash-value'),
+            latitude: document.getElementById('dash-latitude'),
+            longitude: document.getElementById('dash-longitude'),
+            utilization: document.getElementById('dash-utilization'),
+            sensorType: document.getElementById('dash-sensorType'),
             apiStatus: document.getElementById('dash-apiStatus'),
             fields: document.getElementById('dashboard-fields')
         };
+
+        // --- State ---
+        let feedInterval = null;
+        let dataIndex = 0;
+        let isPaused = false;
 
         // --- Functions ---
         
@@ -174,15 +238,11 @@
             const entry = document.createElement('div');
             entry.innerHTML = `<span class="text-gray-500">${timestamp}</span> <span class="${color}">${message}</span>`;
             
-            const shouldScroll = logBox.scrollTop + logBox.clientHeight === logBox.scrollHeight;
+            const shouldScroll = logBox.scrollTop + logBox.clientHeight >= logBox.scrollHeight - 20;
             logBox.appendChild(entry);
             if (shouldScroll) {
                 logBox.scrollTop = logBox.scrollHeight;
             }
-        }
-
-        function clearLogs() {
-            logBox.innerHTML = 'Logs cleared. Waiting for file...';
         }
 
         function setLiveStatus(active, text = 'OFFLINE') {
@@ -204,77 +264,38 @@
                 if (el.id !== 'dashboard-fields') el.textContent = '-';
             });
             dashboard.fields.textContent = '0';
-            rawJsonBox.textContent = '{\n  "message": "Awaiting data..."\n}';
             logMessage('Dashboard Reset');
         }
 
-        function updateDashboard(data, status) {
+        function updateDashboard(enrichedData, status) {
             let fieldCount = 0;
-            // Fields to display from the sensor data
-            const fields = ['partner', 'facilityId', 'assetId', 'sensorId', 'measurementType', 'value'];
             
-            for (const key of fields) {
-                if (data[key] !== undefined) {
-                    let value = data[key];
-                    let el;
-
-                    // Map measurementType to dashboard.measurement
-                    if (key === 'measurementType') {
-                        el = dashboard.measurement;
-                    } else {
-                        el = dashboard[key];
-                    }
-
-                    if (el) {
-                         if (key === 'value') {
-                            value = `${parseFloat(value).toLocaleString()} ${data.unit || ''}`;
-                        }
-                        el.textContent = value;
-                        fieldCount++;
-                    }
+            for (const key of Object.keys(dashboard)) {
+                if (enrichedData[key] !== undefined && dashboard[key]) {
+                    let value = enrichedData[key];
+                    if (key === 'utilization') value = `${value} %`;
+                    dashboard[key].textContent = value;
+                    fieldCount++;
                 }
             }
-
+            
             dashboard.apiStatus.textContent = status;
             dashboard.fields.textContent = fieldCount;
-            rawJsonBox.textContent = JSON.stringify(data, null, 2);
         }
 
-        // --- Event Listeners ---
-        sendBtn.addEventListener('click', async () => {
-            setLiveStatus(true, 'BUSY');
-            const file = uploadInput.files[0];
+        async function sendData() {
+            if (isPaused) return;
 
-            if (!file) {
-                logMessage('No file selected.', 'error');
-                setLiveStatus(false);
-                return;
-            }
-
-            logMessage(`Reading file: ${file.name}...`);
-            let fileContent;
-            let jsonData;
-
-            try {
-                fileContent = await file.text();
-                // 1. Frontend Validation
-                jsonData = JSON.parse(fileContent);
-                logMessage('File is valid JSON.', 'success');
-                // The M5 spec expects a single object, but our API accepts a list.
-                // Let's ensure it's always a list for the API.
-                if (!Array.isArray(jsonData)) {
-                    jsonData = [jsonData];
-                    fileContent = JSON.stringify(jsonData); // Re-stringify as an array
-                }
-
-            } catch (e) {
-                logMessage(`Frontend Validation Failed: ${e.message}`, 'error');
-                setLiveStatus(false, 'ERROR');
-                rawJsonBox.textContent = JSON.stringify({ error: "Invalid JSON file", detail: e.message }, null, 2);
-                return;
-            }
-
-            logMessage(`Sending ${jsonData.length} record(s) to API...`);
+            setLiveStatus(true, 'SENDING...');
+            
+            // Get the next piece of data, loop back to 0 if we reach the end
+            dataIndex = dataIndex % sampleData.length;
+            const dataToSend = sampleData[dataIndex];
+            
+            // "Mutate" data slightly to show live changes
+            dataToSend.value = parseFloat((dataToSend.value * (1 + (Math.random() - 0.5) * 0.05)).toFixed(2));
+            
+            logMessage(`Sending data for ${dataToSend.partner}...`);
             
             try {
                 // 2. POST to API
@@ -284,7 +305,7 @@
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${API_KEY}`
                     },
-                    body: fileContent // Send the raw, valid JSON string
+                    body: JSON.stringify(dataToSend) // Send as a single object
                 });
 
                 const result = await response.json();
@@ -295,14 +316,10 @@
                 }
 
                 // 3. Log success
-                logMessage(`API Success: ${result.message}`, 'success');
+                logMessage(`API Success: Received enriched data for ${result.assetName}`, 'success');
                 
                 // 4. Update Dashboard on success
-                // We'll update the dashboard with the *last* item in the received list
-                if (jsonData && jsonData.length > 0) {
-                    const lastItem = jsonData[jsonData.length - 1];
-                    updateDashboard(lastItem, `OK (${response.status})`);
-                }
+                updateDashboard(result, `OK (${response.status})`);
                 setLiveStatus(true, 'LIVE');
 
             } catch (error) {
@@ -312,18 +329,75 @@
                     : error.message;
 
                 logMessage(`API Error: ${errorMessage}`, 'error');
-                dashboard.apiStatus.textContent = `Error (${errorMessage.slice(0, 20)}...)`;
-                rawJsonBox.textContent = JSON.stringify({ error: errorMessage, dataSent: jsonData }, null, 2);
+                dashboard.apiStatus.textContent = `Error`;
                 setLiveStatus(false, 'ERROR');
+                stopFeed(); // Stop the feed on error
             }
-        });
 
-        // Clear logs on new file selection
-        uploadInput.addEventListener('change', () => {
-            clearLogs();
+            dataIndex++; // Move to the next record
+        }
+
+        function startFeed() {
+            logMessage('Starting feed...');
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            isPaused = false;
+
+            const speed = parseInt(speedSelect.value, 10);
+            
+            // Send one immediately
+            sendData();
+            
+            // Then start the interval
+            if (feedInterval) clearInterval(feedInterval);
+            feedInterval = setInterval(sendData, speed);
+        }
+
+        function pauseFeed() {
+            isPaused = !isPaused;
+            if (isPaused) {
+                logMessage('Feed paused.');
+                pauseBtn.textContent = 'Resume';
+                pauseBtn.classList.remove('btn-gray');
+                pauseBtn.classList.add('btn-blue');
+                setLiveStatus(true, 'PAUSED');
+            } else {
+                logMessage('Feed resumed.');
+                pauseBtn.textContent = 'Pause';
+                pauseBtn.classList.add('btn-gray');
+                pauseBtn.classList.remove('btn-blue');
+                setLiveStatus(true, 'LIVE');
+                sendData(); // Send one immediately on resume
+            }
+        }
+
+        function stopFeed() {
+            if (feedInterval) clearInterval(feedInterval);
+            feedInterval = null;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            pauseBtn.textContent = 'Pause';
+            pauseBtn.classList.add('btn-gray');
+            pauseBtn.classList.remove('btn-blue');
+            isPaused = false;
+        }
+
+        // --- Event Listeners ---
+        startBtn.addEventListener('click', startFeed);
+        pauseBtn.addEventListener('click', pauseFeed);
+        resetBtn.addEventListener('click', () => {
+            logMessage('Resetting simulation...');
+            stopFeed();
             resetDashboard();
             setLiveStatus(false);
-            logMessage('New file selected. Ready to validate and send.');
+            dataIndex = 0;
+            logBox.innerHTML = 'Press "Start Feed" to begin the simulation...';
+        });
+        speedSelect.addEventListener('change', () => {
+            if (feedInterval) {
+                // If feed is running, restart it with the new speed
+                startFeed();
+            }
         });
         
     </script>
