@@ -3,18 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CredainRWA - Data Feed Simulator (Stage 1.5)</title>
-    <!-- Using Tailwind CSS from CDN for rapid styling -->
+    <title>Credain-M5 RWA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Custom styles inspired by the CredainRWA video */
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background-color: #0F172A; /* Dark blue-gray */
-            color: #E2E8F0; /* Light gray-blue text */
+            background-color: #0F172A;
+            color: #E2E8F0;
+            transition: background-color 0.3s, color 0.3s;
         }
+        body.light-mode {
+            background-color: #F8FAFC;
+            color: #1E293B;
+        }
+        body.light-mode .panel {
+            background-color: #FFFFFF;
+            border-color: #E2E8F0;
+        }
+        body.light-mode .bg-gray-700 { background-color: #E2E8F0; }
+        body.light-mode .bg-gray-800 { background-color: #F1F5F9; }
+        body.light-mode .bg-gray-900 { background-color: #E2E8F0; }
+        body.light-mode .text-gray-400 { color: #64748B; }
+        body.light-mode .text-gray-200 { color: #334155; }
+        body.light-mode .text-gray-500 { color: #64748B; }
+        body.light-mode .text-white { color: #0F172A; }
+        body.light-mode .border-gray-700 { border-color: #E2E8F0; }
+        body.light-mode .border-gray-600 { border-color: #CBD5E1; }
+        body.light-mode .company-card { background-color: #F1F5F9; border-color: #E2E8F0; }
+        body.light-mode .company-card:hover { border-color: #22C55E; }
         .panel {
-            background-color: #1E293B; /* Lighter blue-gray */
+            background-color: #1E293B;
             border: 1px solid #334155;
             border-radius: 0.75rem;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -22,193 +40,413 @@
         .btn {
             @apply px-4 py-2 rounded-md font-semibold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800;
         }
-        .btn-green {
-            @apply bg-green-500 text-white hover:bg-green-600 focus:ring-green-400;
-        }
-        .btn-gray {
-            @apply bg-gray-500 text-white hover:bg-gray-600 focus:ring-gray-400;
-        }
-         .btn-red {
-            @apply bg-red-500 text-white hover:bg-red-600 focus:ring-red-400;
-        }
-        .btn-blue {
-            @apply bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-400;
-        }
-        .dashboard-item {
-            @apply flex justify-between items-center py-2 px-4 border-b border-gray-700;
-        }
-        .dashboard-label {
-            @apply text-sm font-medium text-gray-400;
-        }
-        .dashboard-value {
-            @apply text-sm text-gray-200 font-mono;
-        }
+        .btn-green { @apply bg-green-500 text-white hover:bg-green-600 focus:ring-green-400; }
+        .btn-gray { @apply bg-gray-500 text-white hover:bg-gray-600 focus:ring-gray-400; }
+        .btn-red { @apply bg-red-500 text-white hover:bg-red-600 focus:ring-red-400; }
+        .btn-blue { @apply bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-400; }
+        .btn:disabled { @apply opacity-50 cursor-not-allowed; }
+        .dashboard-item { @apply flex justify-between items-center py-2 px-4 border-b border-gray-700; }
+        .dashboard-label { @apply text-sm font-medium text-gray-400; }
+        .dashboard-value { @apply text-sm text-gray-200 font-mono; }
         .live-dot {
-            height: 10px;
-            width: 10px;
-            background-color: #4B5563; /* Gray */
+            height: 10px; width: 10px;
+            background-color: #4B5563;
             border-radius: 50%;
             display: inline-block;
-            animation: none;
         }
         .live-dot.active {
-            background-color: #22C55E; /* Green */
+            background-color: #22C55E;
             animation: pulse 1.5s infinite;
         }
         @keyframes pulse {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.5; }
         }
+        .tooltip { position: relative; }
+        .tooltip .tooltip-content {
+            visibility: hidden; opacity: 0;
+            position: absolute; top: 100%; left: 50%;
+            transform: translateX(-50%);
+            background-color: #1E293B;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 0.75rem; min-width: 200px;
+            z-index: 50;
+            transition: opacity 0.2s, visibility 0.2s;
+            margin-top: 8px;
+        }
+        .tooltip:hover .tooltip-content { visibility: visible; opacity: 1; }
+        .speed-slider {
+            -webkit-appearance: none; appearance: none;
+            height: 6px; background: #334155;
+            border-radius: 3px; outline: none;
+        }
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px;
+            background: #22C55E; border-radius: 50%; cursor: pointer;
+        }
+        .speed-slider::-moz-range-thumb {
+            width: 18px; height: 18px;
+            background: #22C55E; border-radius: 50%; cursor: pointer; border: none;
+        }
+        .company-card { @apply bg-gray-800 rounded-lg p-4 border border-gray-700 cursor-pointer transition-all; }
+        .company-card:hover { @apply border-green-500; }
+        .company-card.selected { @apply border-green-500 bg-gray-700; }
+        
+        /* Help tooltip styles */
+        .help-tooltip {
+            position: relative;
+        }
+        .help-tooltip::after {
+            content: attr(data-help);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #1E293B;
+            border: 1px solid #334155;
+            color: #E2E8F0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            max-width: 250px;
+            white-space: normal;
+            text-align: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s, visibility 0.2s;
+            z-index: 100;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        body.light-mode .help-tooltip::after {
+            background-color: #FFFFFF;
+            border-color: #E2E8F0;
+            color: #1E293B;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        body.help-mode .help-tooltip:hover::after {
+            visibility: visible;
+            opacity: 1;
+        }
+        .mode-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .mode-btn:hover {
+            background-color: #374151;
+        }
+        body.light-mode .mode-btn:hover {
+            background-color: #E2E8F0;
+        }
+        .mode-btn.active {
+            background-color: #22C55E;
+            color: white;
+        }
     </style>
 </head>
 <body class="p-4 md:p-8">
     <header class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-white">
-            CredainRWA <span class="font-light">Data Feed Simulator (Stage 1.5)</span>
-        </h1>
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-700 text-xs font-medium text-green-400">
-            <span id="live-indicator-dot" class="live-dot"></span>
-            <span id="live-indicator-text">OFFLINE</span>
+        <h1 class="text-2xl font-bold text-white">Credain-M5 RWA</h1>
+        <div class="flex items-center gap-4">
+            <!-- Mode Controls -->
+            <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-700">
+                <button id="help-mode-btn" class="mode-btn" title="Toggle Help Mode">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+                <button id="dark-mode-btn" class="mode-btn active" title="Dark Mode">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+                <button id="light-mode-btn" class="mode-btn" title="Light Mode">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="tooltip">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-700 text-xs font-medium cursor-pointer">
+                    <span class="text-gray-400">API:</span>
+                    <span id="api-status-dot" class="live-dot"></span>
+                    <span id="api-status-text" class="text-gray-400">CHECKING...</span>
+                </div>
+                <div class="tooltip-content text-xs">
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Server:</span>
+                            <span class="text-gray-200">localhost:8000</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Total Assets:</span>
+                            <span id="tooltip-total-assets" class="text-green-400">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Companies:</span>
+                            <span id="tooltip-companies" class="text-green-400">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Last Updated:</span>
+                            <span id="tooltip-last-update" class="text-gray-200">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-700 text-xs font-medium">
+                <span class="text-gray-400">Feed:</span>
+                <span id="live-indicator-dot" class="live-dot"></span>
+                <span id="live-indicator-text" class="text-gray-400">IDLE</span>
+            </div>
         </div>
     </header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- Left Panel: Client API Data Stream -->
-        <div class="panel flex flex-col">
-            <div class="p-4 border-b border-gray-700">
-                <h2 class="font-semibold text-lg">Client API Data Stream</h2>
-            </div>
-            
-            <div class="p-4 space-y-4">
-                <!-- Video-style "Start Feed" controls -->
-                <div class="grid grid-cols-4 gap-2">
-                    <button id="start-btn" class="btn btn-green">Start Feed</button>
-                    <button id="pause-btn" class="btn btn-gray" disabled>Pause</button>
-                    <button id="reset-btn" class="btn btn-red">Reset</button>
-                    <select id="speed-select" class="bg-gray-700 border border-gray-600 rounded-md text-sm px-2">
-                        <option value="2000">1x Speed</option>
-                        <option value="1000">2x Speed</option>
-                        <option value="500">4x Speed</option>
-                    </select>
+    <!-- Tab Navigation -->
+    <div class="flex justify-between items-center mb-6">
+        <div class="flex gap-2">
+            <button id="tab-simulator" class="help-tooltip tab-btn px-4 py-2 rounded-t-md font-semibold text-sm bg-gray-700 text-white border-b-2 border-green-500" data-help="Simulate real-time sensor data feeds. Start/pause/reset the data stream and watch live dashboard updates.">Live Simulator</button>
+            <button id="tab-upload" class="help-tooltip tab-btn px-4 py-2 rounded-t-md font-semibold text-sm bg-gray-800 text-gray-400 hover:bg-gray-700" data-help="Upload JSON files to register companies, devices, and sensor data for tokenization.">Upload Data</button>
+            <button id="tab-registry" class="help-tooltip tab-btn px-4 py-2 rounded-t-md font-semibold text-sm bg-gray-800 text-gray-400 hover:bg-gray-700" data-help="View all registered companies and their IoT devices. Click a company to filter devices.">Registry</button>
+            <button id="tab-assets" class="help-tooltip tab-btn px-4 py-2 rounded-t-md font-semibold text-sm bg-gray-800 text-gray-400 hover:bg-gray-700" data-help="Browse all tokenized assets with their Token IDs, Ledger Codes, and utilization metrics.">Tokenized Assets</button>
+        </div>
+        <div id="feed-controls" class="flex items-center gap-2">
+            <button id="start-btn" class="btn btn-green text-xs">▶ Start</button>
+            <button id="pause-btn" class="btn btn-gray text-xs" disabled>❚❚ Pause</button>
+            <button id="reset-btn" class="btn btn-red text-xs" disabled>↺ Reset</button>
+        </div>
+    </div>
+
+    <!-- Tab Content: Simulator -->
+    <div id="content-simulator" class="tab-content">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="panel flex flex-col">
+                <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+                    <h2 class="help-tooltip font-semibold text-lg" data-help="Real-time log of API requests being sent to the backend server.">Client API Data Stream</h2>
+                    <div id="speed-control" class="flex items-center gap-3 opacity-50 pointer-events-none">
+                        <span class="text-xs text-gray-400">Speed:</span>
+                        <input type="range" id="speed-slider" class="speed-slider w-24" min="200" max="3000" value="2000" step="100">
+                        <span id="speed-label" class="text-xs text-green-400 font-mono w-12">1.0x</span>
+                    </div>
+                </div>
+                <div class="p-4 flex-grow flex flex-col">
+                    <h3 class="font-semibold mb-2">Feed Log:</h3>
+                    <div id="feed-log" class="flex-grow bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto h-96 border border-gray-700">
+                        Click "▶ Start" to begin the simulation...
+                    </div>
                 </div>
             </div>
-
-            <div class="p-4 flex-grow flex flex-col">
-                <h3 class="font-semibold mb-2">Feed Log:</h3>
-                <div id="feed-log" class="flex-grow bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto h-96 border border-gray-700">
-                    Press "Start Feed" to begin the simulation...
+            <div class="panel">
+                <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+                    <h2 class="help-tooltip font-semibold text-lg" data-help="Displays enriched asset data with Token IDs, Ledger Codes, GPS coordinates, and utilization metrics.">Credain-M5 RWA Asset Dashboard</h2>
+                    <span class="text-xs text-gray-400"><span id="dashboard-fields">0</span>/12 Fields</span>
+                </div>
+                <div class="p-2">
+                    <div class="dashboard-item"><span class="dashboard-label">Asset Name:</span><span id="dash-assetName" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Ledger Code:</span><span id="dash-ledgerCode" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">MS Class:</span><span id="dash-msClass" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Master Title ID:</span><span id="dash-masterTitleId" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Token ID:</span><span id="dash-tokenId" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Site Name:</span><span id="dash-siteName" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Facility ID:</span><span id="dash-facilityId" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Latitude:</span><span id="dash-latitude" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Longitude:</span><span id="dash-longitude" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Utilization %:</span><span id="dash-utilization" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item"><span class="dashboard-label">Sensor Type:</span><span id="dash-sensorType" class="dashboard-value">-</span></div>
+                    <div class="dashboard-item border-none"><span class="dashboard-label">Last API Status:</span><span id="dash-apiStatus" class="dashboard-value">-</span></div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Right Panel: CredainRWA Asset Dashboard (Stage 1.5) -->
-        <div class="panel">
-            <div class="p-4 border-b border-gray-700 flex justify-between items-center">
-                <h2 class="font-semibold text-lg">CredainRWA Asset Dashboard</h2>
-                <span class="text-xs text-gray-400"><span id="dashboard-fields">0</span>/12 Fields</span>
+    <!-- Tab Content: Upload -->
+    <div id="content-upload" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Upload Companies/Devices -->
+            <div class="panel p-6">
+                <h2 class="help-tooltip font-semibold text-lg mb-2" data-help="Upload a JSON file containing company info and their IoT devices to register them in the system.">Register Companies & Devices</h2>
+                <p class="text-gray-400 text-sm mb-4">Upload a JSON file to register companies and their devices.</p>
+                
+                <div class="border-2 border-dashed border-gray-600 rounded-lg p-8 text-center hover:border-blue-500 transition-colors cursor-pointer" id="company-drop-zone">
+                    <input type="file" id="company-file-input" accept=".json" class="hidden">
+                    <div class="text-gray-400">
+                        <svg class="w-10 h-10 mx-auto mb-3 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                        </svg>
+                        <p class="text-md mb-1">Upload Companies & Devices JSON</p>
+                        <p class="text-xs text-gray-500">See sample format below</p>
+                    </div>
+                </div>
+                
+                <div id="company-upload-preview" class="hidden mt-4">
+                    <h3 class="font-semibold mb-2 text-sm">Preview:</h3>
+                    <div class="bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto max-h-32 border border-gray-700">
+                        <pre id="company-preview-content"></pre>
+                    </div>
+                    <div class="flex gap-2 mt-3">
+                        <button id="company-upload-btn" class="btn btn-blue text-xs">Register</button>
+                        <button id="company-clear-btn" class="btn btn-gray text-xs">Clear</button>
+                    </div>
+                </div>
+                
+                <div id="company-upload-result" class="hidden mt-4 p-3 rounded-md text-sm border border-gray-700"></div>
+                
+                <!-- Sample Format -->
+                <div class="mt-4 p-3 bg-gray-800 rounded-md">
+                    <h4 class="text-xs font-semibold text-gray-400 mb-2">Sample JSON Format:</h4>
+                    <pre class="text-xs font-mono text-gray-300 overflow-x-auto">{
+  "companies": [
+    {
+      "name": "Kisosen Energy",
+      "description": "Oil field energy provider"
+    }
+  ],
+  "devices": [
+    {
+      "company_name": "Kisosen Energy",
+      "device_id": "GENSET-POWER-01",
+      "device_type": "Generator",
+      "facility_id": "OILFIELD-DELTA-01"
+    }
+  ]
+}</pre>
+                </div>
             </div>
             
-            <div class="p-2">
-                <!-- These fields match the CredainRWA video demo -->
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Asset Name:</span>
-                    <span id="dash-assetName" class="dashboard-value">-</span>
+            <!-- Upload Sensor Data -->
+            <div class="panel p-6">
+                <h2 class="help-tooltip font-semibold text-lg mb-2" data-help="Upload sensor readings in JSON format to tokenize assets. Each reading will be enriched with Token IDs and Ledger Codes.">Upload Sensor Data</h2>
+                <p class="text-gray-400 text-sm mb-4">Upload sensor readings to tokenize assets.</p>
+                
+                <div class="border-2 border-dashed border-gray-600 rounded-lg p-8 text-center hover:border-green-500 transition-colors cursor-pointer" id="drop-zone">
+                    <input type="file" id="file-input" accept=".json" class="hidden">
+                    <div class="text-gray-400">
+                        <svg class="w-10 h-10 mx-auto mb-3 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <p class="text-md mb-1">Upload Sensor Data JSON</p>
+                        <p class="text-xs text-gray-500">Array of sensor readings</p>
+                    </div>
                 </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Ledger Code:</span>
-                    <span id="dash-ledgerCode" class="dashboard-value">-</span>
+                
+                <div id="upload-preview" class="hidden mt-4">
+                    <h3 class="font-semibold mb-2 text-sm">Preview:</h3>
+                    <div class="bg-gray-900 rounded-md p-3 text-xs font-mono overflow-auto max-h-32 border border-gray-700">
+                        <pre id="preview-content"></pre>
+                    </div>
+                    <div class="flex gap-2 mt-3">
+                        <button id="upload-btn" class="btn btn-green text-xs">Upload & Tokenize</button>
+                        <button id="clear-upload-btn" class="btn btn-gray text-xs">Clear</button>
+                    </div>
                 </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">MS Class:</span>
-                    <span id="dash-msClass" class="dashboard-value">-</span>
+                
+                <div id="upload-result" class="hidden mt-4 p-3 rounded-md text-sm border border-gray-700"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Content: Registry (Companies & Devices) -->
+    <div id="content-registry" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Companies List -->
+            <div class="panel">
+                <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+                    <h2 class="help-tooltip font-semibold text-lg" data-help="List of all registered energy companies. Click a company card to filter the devices list.">Registered Companies</h2>
+                    <button id="refresh-companies-btn" class="btn btn-blue text-xs">Refresh</button>
                 </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Master Title ID:</span>
-                    <span id="dash-masterTitleId" class="dashboard-value">-</span>
+                <div id="companies-container" class="p-4 space-y-3 max-h-96 overflow-y-auto">
+                    <p class="text-gray-400 text-sm">Loading companies...</p>
                 </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Token ID:</span>
-                    <span id="dash-tokenId" class="dashboard-value">-</span>
+            </div>
+            
+            <!-- Devices List -->
+            <div class="panel lg:col-span-2">
+                <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+                    <h2 class="help-tooltip font-semibold text-lg" data-help="IoT devices (sensors, generators, flow meters) registered for each company. Shows device type, facility, and status.">
+                        Registered Devices
+                        <span id="devices-company-filter" class="text-sm text-green-400 font-normal ml-2"></span>
+                    </h2>
+                    <button id="refresh-devices-btn" class="btn btn-blue text-xs">Refresh</button>
                 </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Site Name:</span>
-                    <span id="dash-siteName" class="dashboard-value">-</span>
+                <div id="devices-container" class="p-4">
+                    <p class="text-gray-400 text-sm">Select a company to view devices, or showing all devices.</p>
                 </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Facility ID:</span>
-                    <span id="dash-facilityId" class="dashboard-value">-</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Content: Tokenized Assets -->
+    <div id="content-assets" class="tab-content hidden">
+        <div class="panel">
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+                <div class="flex items-center gap-4">
+                    <h2 class="help-tooltip font-semibold text-lg" data-help="Assets that have been tokenized with unique identifiers. Filter by company using the dropdown.">Tokenized Assets</h2>
+                    <select id="assets-company-filter" class="bg-gray-800 border border-gray-600 rounded-md px-3 py-1.5 text-sm text-white focus:border-green-500 focus:outline-none">
+                        <option value="">All Companies</option>
+                    </select>
                 </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Latitude:</span>
-                    <span id="dash-latitude" class="dashboard-value">-</span>
-                </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Longitude:</span>
-                    <span id="dash-longitude" class="dashboard-value">-</span>
-                </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Utilization %:</span>
-                    <span id="dash-utilization" class="dashboard-value">-</span>
-                </div>
-                <div class="dashboard-item">
-                    <span class="dashboard-label">Sensor Type:</span>
-                    <span id="dash-sensorType" class="dashboard-value">-</span>
-                </div>
-                <div class="dashboard-item border-none">
-                    <span class="dashboard-label">Last API Status:</span>
-                    <span id="dash-apiStatus" class="dashboard-value">-</span>
-                </div>
+                <button id="refresh-assets-btn" class="btn btn-blue text-xs">Refresh</button>
+            </div>
+            <div id="assets-container" class="p-4">
+                <p class="text-gray-400">Loading assets...</p>
             </div>
         </div>
     </div>
 
     <script>
         // --- Configuration ---
-        const API_URL = "http://127.0.0.1:8000/intake/test"; // Matches CredainRWA Spec
-        const API_KEY = "TEST_CREDAINRWA_KEY_123"; // Must match .env or main.py
+        const API_URL = "http://127.0.0.1:8000/intake/test";
+        const API_KEY = "TEST_CREDAINRWA_KEY_123";
 
-        // --- Sample Data (from sample-intake.json) ---
-        // This is our "feed"
+        // --- Sample Data ---
         const sampleData = [
           {
-            "partner": "Kisosen Energy",
-            "CredainRWAId": "KISOSEN-001",
-            "facilityId": "OILFIELD-DELTA-01",
-            "assetId": "MICROGRID-GENSET-01",
-            "sensorId": "GENSET-POWER-01",
-            "measurementType": "power_output_kw",
-            "unit": "kW",
-            "value": 482.3,
-            "periodStart": "2025-11-06T00:00:00Z",
-            "periodEnd": "2025-11-06T01:00:00Z",
+            "partner": "Kisosen Energy", "CredainRWAId": "KISOSEN-001", "company_id": "COMP-KISOSEN-001",
+            "facilityId": "OILFIELD-DELTA-01", "assetId": "MICROGRID-GENSET-01", "sensorId": "GENSET-POWER-01",
+            "measurementType": "power_output_kw", "unit": "kW", "value": 482.3,
+            "periodStart": "2025-11-06T00:00:00Z", "periodEnd": "2025-11-06T01:00:00Z",
             "metadata": { "sourceSystem": "SCADA", "quality": "GOOD" }
           },
           {
-            "partner": "Transcendence USA",
-            "CredainRWAId": "TRANSCENDENCE-001",
-            "facilityId": "OILFIELD-EAGLE-09",
-            "assetId": "GAS-SKID-01",
-            "sensorId": "GAS-FLOW-01",
-            "measurementType": "gas_flow_mcfh",
-            "unit": "MCF/h",
-            "value": 128.9,
-            "periodStart": "2025-11-06T01:00:00Z",
-            "periodEnd": "2025-11-06T02:00:00Z",
+            "partner": "Transcendence USA", "CredainRWAId": "TRANSCENDENCE-001", "company_id": "COMP-TRANSCENDENCE-001",
+            "facilityId": "OILFIELD-EAGLE-09", "assetId": "GAS-SKID-01", "sensorId": "GAS-FLOW-01",
+            "measurementType": "gas_flow_mcfh", "unit": "MCF/h", "value": 128.9,
+            "periodStart": "2025-11-06T01:00:00Z", "periodEnd": "2025-11-06T02:00:00Z",
             "metadata": { "sourceSystem": "FLOWCOMPUTER", "quality": "GOOD" }
           }
         ];
+
+        // --- State ---
+        let feedInterval = null;
+        let dataIndex = 0;
+        let isPaused = false;
+        let apiConnected = false;
+        let isRunning = false;
+        let selectedCompanyId = null;
+        let companiesCache = [];
 
         // --- DOM Elements ---
         const startBtn = document.getElementById('start-btn');
         const pauseBtn = document.getElementById('pause-btn');
         const resetBtn = document.getElementById('reset-btn');
-        const speedSelect = document.getElementById('speed-select');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedLabel = document.getElementById('speed-label');
+        const speedControl = document.getElementById('speed-control');
+        const feedControls = document.getElementById('feed-controls');
         const logBox = document.getElementById('feed-log');
         const liveDot = document.getElementById('live-indicator-dot');
         const liveText = document.getElementById('live-indicator-text');
+        const apiStatusDot = document.getElementById('api-status-dot');
+        const apiStatusText = document.getElementById('api-status-text');
         
-        // Dashboard Elements
         const dashboard = {
             assetName: document.getElementById('dash-assetName'),
             ledgerCode: document.getElementById('dash-ledgerCode'),
@@ -225,27 +463,83 @@
             fields: document.getElementById('dashboard-fields')
         };
 
-        // --- State ---
-        let feedInterval = null;
-        let dataIndex = 0;
-        let isPaused = false;
+        // --- API Health Check ---
+        async function checkApiHealth() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/', { method: 'GET' });
+                if (response.ok) {
+                    apiConnected = true;
+                    apiStatusDot.classList.add('active');
+                    apiStatusText.textContent = 'CONNECTED';
+                    apiStatusText.classList.add('text-green-400');
+                    apiStatusText.classList.remove('text-gray-400', 'text-red-400');
+                    
+                    try {
+                        const [assetsRes, companiesRes] = await Promise.all([
+                            fetch('http://127.0.0.1:8000/assets'),
+                            fetch('http://127.0.0.1:8000/companies')
+                        ]);
+                        const assetsData = await assetsRes.json();
+                        const companiesData = await companiesRes.json();
+                        document.getElementById('tooltip-total-assets').textContent = assetsData.count || 0;
+                        document.getElementById('tooltip-companies').textContent = companiesData.count || 0;
+                        document.getElementById('tooltip-last-update').textContent = new Date().toLocaleTimeString();
+                    } catch (e) {}
+                    return true;
+                }
+            } catch (e) {}
+            apiConnected = false;
+            apiStatusDot.classList.remove('active');
+            apiStatusText.textContent = 'OFFLINE';
+            apiStatusText.classList.add('text-red-400');
+            apiStatusText.classList.remove('text-gray-400', 'text-green-400');
+            return false;
+        }
 
-        // --- Functions ---
+        checkApiHealth();
+        setInterval(checkApiHealth, 5000);
+
+        // --- Speed Slider ---
+        function updateSpeedLabel() {
+            const ms = parseInt(speedSlider.value);
+            speedLabel.textContent = (2000 / ms).toFixed(1) + 'x';
+        }
         
+        speedSlider.addEventListener('input', () => {
+            updateSpeedLabel();
+            if (feedInterval && !isPaused) {
+                clearInterval(feedInterval);
+                feedInterval = setInterval(sendData, parseInt(speedSlider.value));
+            }
+        });
+
+        // --- Button States ---
+        function updateButtonStates() {
+            if (isRunning) {
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                resetBtn.disabled = false;
+                speedControl.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                resetBtn.disabled = true;
+                speedControl.classList.add('opacity-50', 'pointer-events-none');
+            }
+        }
+
+        // --- Logging ---
         function logMessage(message, type = 'info') {
             const timestamp = new Date().toLocaleTimeString();
             const color = type === 'error' ? 'text-red-400' : (type === 'success' ? 'text-green-400' : 'text-gray-400');
             const entry = document.createElement('div');
             entry.innerHTML = `<span class="text-gray-500">${timestamp}</span> <span class="${color}">${message}</span>`;
-            
             const shouldScroll = logBox.scrollTop + logBox.clientHeight >= logBox.scrollHeight - 20;
             logBox.appendChild(entry);
-            if (shouldScroll) {
-                logBox.scrollTop = logBox.scrollHeight;
-            }
+            if (shouldScroll) logBox.scrollTop = logBox.scrollHeight;
         }
 
-        function setLiveStatus(active, text = 'OFFLINE') {
+        function setLiveStatus(active, text = 'IDLE') {
             if (active) {
                 liveDot.classList.add('active');
                 liveText.textContent = text;
@@ -261,15 +555,13 @@
 
         function resetDashboard() {
             Object.values(dashboard).forEach(el => {
-                if (el.id !== 'dashboard-fields') el.textContent = '-';
+                if (el && el.id !== 'dashboard-fields') el.textContent = '-';
             });
             dashboard.fields.textContent = '0';
-            logMessage('Dashboard Reset');
         }
 
         function updateDashboard(enrichedData, status) {
             let fieldCount = 0;
-            
             for (const key of Object.keys(dashboard)) {
                 if (enrichedData[key] !== undefined && dashboard[key]) {
                     let value = enrichedData[key];
@@ -278,111 +570,80 @@
                     fieldCount++;
                 }
             }
-            
             dashboard.apiStatus.textContent = status;
             dashboard.fields.textContent = fieldCount;
         }
 
+        // --- Send Data ---
         async function sendData() {
             if (isPaused) return;
-
             setLiveStatus(true, 'SENDING...');
             
-            // Get the next piece of data, loop back to 0 if we reach the end
             dataIndex = dataIndex % sampleData.length;
-            const dataToSend = sampleData[dataIndex];
-            
-            // "Mutate" data slightly to show live changes
+            const dataToSend = { ...sampleData[dataIndex] };
             dataToSend.value = parseFloat((dataToSend.value * (1 + (Math.random() - 0.5) * 0.05)).toFixed(2));
             
             logMessage(`Sending data for ${dataToSend.partner}...`);
             
             try {
-                // 2. POST to API
                 const response = await fetch(API_URL, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_KEY}`
-                    },
-                    body: JSON.stringify(dataToSend) // Send as a single object
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+                    body: JSON.stringify(dataToSend)
                 });
-
                 const result = await response.json();
-
-                if (!response.ok) {
-                    // Handle API errors (4xx, 5xx)
-                    throw new Error(result.error || 'API request failed');
-                }
-
-                // 3. Log success
+                if (!response.ok) throw new Error(result.error || 'API request failed');
                 logMessage(`API Success: Received enriched data for ${result.assetName}`, 'success');
-                
-                // 4. Update Dashboard on success
                 updateDashboard(result, `OK (${response.status})`);
                 setLiveStatus(true, 'LIVE');
-
             } catch (error) {
-                // Handle fetch errors (network or API error)
-                const errorMessage = error.message.includes('Failed to fetch') 
-                    ? 'Failed to fetch (Is API running?)' 
-                    : error.message;
-
-                logMessage(`API Error: ${errorMessage}`, 'error');
+                logMessage(`API Error: ${error.message}`, 'error');
                 dashboard.apiStatus.textContent = `Error`;
                 setLiveStatus(false, 'ERROR');
-                stopFeed(); // Stop the feed on error
+                stopFeed();
             }
-
-            dataIndex++; // Move to the next record
+            dataIndex++;
         }
 
         function startFeed() {
             logMessage('Starting feed...');
-            startBtn.disabled = true;
-            pauseBtn.disabled = false;
+            isRunning = true;
             isPaused = false;
-
-            const speed = parseInt(speedSelect.value, 10);
-            
-            // Send one immediately
+            updateButtonStates();
             sendData();
-            
-            // Then start the interval
             if (feedInterval) clearInterval(feedInterval);
-            feedInterval = setInterval(sendData, speed);
+            feedInterval = setInterval(sendData, parseInt(speedSlider.value, 10));
         }
 
         function pauseFeed() {
             isPaused = !isPaused;
             if (isPaused) {
                 logMessage('Feed paused.');
-                pauseBtn.textContent = 'Resume';
+                pauseBtn.innerHTML = '▶ Resume';
                 pauseBtn.classList.remove('btn-gray');
                 pauseBtn.classList.add('btn-blue');
                 setLiveStatus(true, 'PAUSED');
             } else {
                 logMessage('Feed resumed.');
-                pauseBtn.textContent = 'Pause';
+                pauseBtn.innerHTML = '❚❚ Pause';
                 pauseBtn.classList.add('btn-gray');
                 pauseBtn.classList.remove('btn-blue');
                 setLiveStatus(true, 'LIVE');
-                sendData(); // Send one immediately on resume
+                sendData();
             }
         }
 
         function stopFeed() {
             if (feedInterval) clearInterval(feedInterval);
             feedInterval = null;
-            startBtn.disabled = false;
-            pauseBtn.disabled = true;
-            pauseBtn.textContent = 'Pause';
+            isRunning = false;
+            isPaused = false;
+            pauseBtn.innerHTML = '❚❚ Pause';
             pauseBtn.classList.add('btn-gray');
             pauseBtn.classList.remove('btn-blue');
-            isPaused = false;
+            updateButtonStates();
         }
 
-        // --- Event Listeners ---
         startBtn.addEventListener('click', startFeed);
         pauseBtn.addEventListener('click', pauseFeed);
         resetBtn.addEventListener('click', () => {
@@ -391,15 +652,370 @@
             resetDashboard();
             setLiveStatus(false);
             dataIndex = 0;
-            logBox.innerHTML = 'Press "Start Feed" to begin the simulation...';
+            logBox.innerHTML = 'Click "▶ Start" to begin the simulation...';
         });
-        speedSelect.addEventListener('change', () => {
-            if (feedInterval) {
-                // If feed is running, restart it with the new speed
-                startFeed();
+
+        // --- Tab Navigation ---
+        const tabs = ['simulator', 'upload', 'registry', 'assets'];
+        tabs.forEach(tab => {
+            document.getElementById(`tab-${tab}`).addEventListener('click', () => {
+                tabs.forEach(t => {
+                    document.getElementById(`content-${t}`).classList.add('hidden');
+                    document.getElementById(`tab-${t}`).classList.remove('bg-gray-700', 'text-white', 'border-b-2', 'border-green-500');
+                    document.getElementById(`tab-${t}`).classList.add('bg-gray-800', 'text-gray-400');
+                });
+                document.getElementById(`content-${tab}`).classList.remove('hidden');
+                document.getElementById(`tab-${tab}`).classList.add('bg-gray-700', 'text-white', 'border-b-2', 'border-green-500');
+                document.getElementById(`tab-${tab}`).classList.remove('bg-gray-800', 'text-gray-400');
+                
+                feedControls.classList.toggle('hidden', tab !== 'simulator');
+                
+                if (tab === 'assets') loadAssets();
+                if (tab === 'registry') { loadCompanies(); loadDevices(); }
+            });
+        });
+
+        // --- Company/Device File Upload ---
+        const companyDropZone = document.getElementById('company-drop-zone');
+        const companyFileInput = document.getElementById('company-file-input');
+        const companyUploadPreview = document.getElementById('company-upload-preview');
+        const companyPreviewContent = document.getElementById('company-preview-content');
+        const companyUploadBtn = document.getElementById('company-upload-btn');
+        const companyClearBtn = document.getElementById('company-clear-btn');
+        const companyUploadResult = document.getElementById('company-upload-result');
+        let companyUploadData = null;
+
+        companyDropZone.addEventListener('click', () => companyFileInput.click());
+        companyDropZone.addEventListener('dragover', (e) => { e.preventDefault(); companyDropZone.classList.add('border-blue-500'); });
+        companyDropZone.addEventListener('dragleave', () => companyDropZone.classList.remove('border-blue-500'));
+        companyDropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            companyDropZone.classList.remove('border-blue-500');
+            if (e.dataTransfer.files[0]) handleCompanyFile(e.dataTransfer.files[0]);
+        });
+        companyFileInput.addEventListener('change', (e) => { if (e.target.files[0]) handleCompanyFile(e.target.files[0]); });
+
+        function handleCompanyFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    companyUploadData = JSON.parse(e.target.result);
+                    companyPreviewContent.textContent = JSON.stringify(companyUploadData, null, 2).slice(0, 500) + 
+                        (JSON.stringify(companyUploadData).length > 500 ? '\n...' : '');
+                    companyUploadPreview.classList.remove('hidden');
+                    companyUploadResult.classList.add('hidden');
+                } catch (err) {
+                    alert('Invalid JSON file');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        companyClearBtn.addEventListener('click', () => {
+            companyUploadData = null;
+            companyUploadPreview.classList.add('hidden');
+            companyUploadResult.classList.add('hidden');
+            companyFileInput.value = '';
+        });
+
+        companyUploadBtn.addEventListener('click', async () => {
+            if (!companyUploadData) return;
+            companyUploadBtn.disabled = true;
+            companyUploadBtn.textContent = 'Registering...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/register/bulk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(companyUploadData)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    companyUploadResult.innerHTML = `<span class="text-green-400">✓ ${result.message}</span>`;
+                    companyUploadResult.classList.remove('hidden');
+                    loadCompanies();
+                    loadDevices();
+                } else {
+                    throw new Error(result.detail || result.error || 'Registration failed');
+                }
+            } catch (err) {
+                companyUploadResult.innerHTML = `<span class="text-red-400">✗ Error: ${err.message}</span>`;
+                companyUploadResult.classList.remove('hidden');
             }
+            
+            companyUploadBtn.disabled = false;
+            companyUploadBtn.textContent = 'Register';
         });
-        
+
+        // --- Sensor Data File Upload ---
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadPreview = document.getElementById('upload-preview');
+        const previewContent = document.getElementById('preview-content');
+        const uploadBtn = document.getElementById('upload-btn');
+        const clearUploadBtn = document.getElementById('clear-upload-btn');
+        const uploadResult = document.getElementById('upload-result');
+        let uploadData = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-green-500'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-green-500'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-green-500');
+            if (e.dataTransfer.files[0]) handleSensorFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => { if (e.target.files[0]) handleSensorFile(e.target.files[0]); });
+
+        function handleSensorFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    uploadData = JSON.parse(e.target.result);
+                    if (!Array.isArray(uploadData)) uploadData = [uploadData];
+                    previewContent.textContent = JSON.stringify(uploadData, null, 2).slice(0, 500) + 
+                        (JSON.stringify(uploadData).length > 500 ? '\n...' : '');
+                    uploadPreview.classList.remove('hidden');
+                    uploadResult.classList.add('hidden');
+                } catch (err) {
+                    alert('Invalid JSON file');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        clearUploadBtn.addEventListener('click', () => {
+            uploadData = null;
+            uploadPreview.classList.add('hidden');
+            uploadResult.classList.add('hidden');
+            fileInput.value = '';
+        });
+
+        uploadBtn.addEventListener('click', async () => {
+            if (!uploadData) return;
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Uploading...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/intake/bulk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+                    body: JSON.stringify(uploadData)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    uploadResult.innerHTML = `<span class="text-green-400">✓ ${result.message}</span><br><span class="text-gray-400 text-xs">View in "Tokenized Assets" tab.</span>`;
+                    uploadResult.classList.remove('hidden');
+                    setLiveStatus(true, 'UPLOADED');
+                } else {
+                    throw new Error(result.error || 'Upload failed');
+                }
+            } catch (err) {
+                uploadResult.innerHTML = `<span class="text-red-400">✗ Error: ${err.message}</span>`;
+                uploadResult.classList.remove('hidden');
+            }
+            
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = 'Upload & Tokenize';
+        });
+
+        // --- Load Companies ---
+        async function loadCompanies() {
+            const container = document.getElementById('companies-container');
+            const filterSelect = document.getElementById('assets-company-filter');
+            container.innerHTML = '<p class="text-gray-400 text-sm">Loading...</p>';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/companies');
+                const data = await response.json();
+                companiesCache = data.companies || [];
+                
+                // Update filter dropdown
+                filterSelect.innerHTML = '<option value="">All Companies</option>';
+                companiesCache.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = c.name;
+                    filterSelect.appendChild(opt);
+                });
+                
+                if (companiesCache.length === 0) {
+                    container.innerHTML = '<p class="text-gray-400 text-sm">No companies registered. Upload a JSON file to register.</p>';
+                    return;
+                }
+                
+                container.innerHTML = '';
+                companiesCache.forEach(company => {
+                    const card = document.createElement('div');
+                    card.className = `company-card ${selectedCompanyId === company.id ? 'selected' : ''}`;
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-semibold text-white">${company.name}</h3>
+                                <p class="text-xs text-gray-400 mt-1">${company.description || 'No description'}</p>
+                            </div>
+                            <span class="text-xs text-gray-500">${company.asset_count || 0} assets</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2 font-mono">${company.id}</p>
+                    `;
+                    card.addEventListener('click', () => selectCompany(company.id));
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                container.innerHTML = `<p class="text-red-400 text-sm">Error: ${err.message}</p>`;
+            }
+        }
+
+        function selectCompany(companyId) {
+            selectedCompanyId = selectedCompanyId === companyId ? null : companyId;
+            document.querySelectorAll('.company-card').forEach(card => {
+                card.classList.toggle('selected', card.querySelector('.font-mono')?.textContent === selectedCompanyId);
+            });
+            document.getElementById('devices-company-filter').textContent = 
+                selectedCompanyId ? `(${companiesCache.find(c => c.id === selectedCompanyId)?.name})` : '';
+            loadDevices();
+        }
+
+        // --- Load Devices ---
+        async function loadDevices() {
+            const container = document.getElementById('devices-container');
+            container.innerHTML = '<p class="text-gray-400 text-sm">Loading...</p>';
+            
+            try {
+                const url = selectedCompanyId 
+                    ? `http://127.0.0.1:8000/companies/${selectedCompanyId}/devices`
+                    : 'http://127.0.0.1:8000/devices';
+                const response = await fetch(url);
+                const data = await response.json();
+                const devices = data.devices || [];
+                
+                if (devices.length === 0) {
+                    container.innerHTML = '<p class="text-gray-400 text-sm">No devices registered.</p>';
+                    return;
+                }
+                
+                let html = '<div class="grid gap-3 md:grid-cols-2">';
+                devices.forEach(device => {
+                    html += `
+                        <div class="bg-gray-800 rounded-lg p-3 border border-gray-700">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-semibold text-white text-sm">${device.device_id}</h4>
+                                    <p class="text-xs text-gray-400">${device.device_type || 'Unknown type'}</p>
+                                </div>
+                                <span class="px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded">${device.status || 'active'}</span>
+                            </div>
+                            <div class="mt-2 text-xs text-gray-500">
+                                <span>Facility: ${device.facility_id || '-'}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                container.innerHTML = html;
+            } catch (err) {
+                container.innerHTML = `<p class="text-red-400 text-sm">Error: ${err.message}</p>`;
+            }
+        }
+
+        // --- Load Assets ---
+        async function loadAssets() {
+            const container = document.getElementById('assets-container');
+            const filterValue = document.getElementById('assets-company-filter').value;
+            container.innerHTML = '<p class="text-gray-400">Loading...</p>';
+            
+            try {
+                const url = filterValue 
+                    ? `http://127.0.0.1:8000/companies/${filterValue}/assets`
+                    : 'http://127.0.0.1:8000/assets';
+                const response = await fetch(url);
+                const data = await response.json();
+                const assets = data.assets || [];
+                
+                if (assets.length === 0) {
+                    container.innerHTML = '<p class="text-gray-400">No tokenized assets. Use the simulator or upload data to create some.</p>';
+                    return;
+                }
+                
+                let html = `<p class="text-sm text-gray-400 mb-4">Showing <span class="text-green-400 font-semibold">${assets.length}</span> asset(s)</p>`;
+                html += '<div class="grid gap-4">';
+                
+                assets.forEach(asset => {
+                    html += `
+                        <div class="bg-gray-800 rounded-lg p-4 border border-gray-700">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h3 class="font-semibold text-white">${asset.assetName}</h3>
+                                    <p class="text-xs text-gray-400">${asset.siteName}</p>
+                                </div>
+                                <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded font-mono">${asset.tokenId}</span>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                                <div><span class="text-gray-500">Ledger Code</span><p class="font-mono text-gray-200">${asset.ledgerCode}</p></div>
+                                <div><span class="text-gray-500">MS Class</span><p class="font-mono text-gray-200">${asset.msClass}</p></div>
+                                <div><span class="text-gray-500">Utilization</span><p class="font-mono text-gray-200">${asset.utilization}%</p></div>
+                                <div><span class="text-gray-500">Company</span><p class="font-mono text-gray-200 text-xs">${asset.company_id || '-'}</p></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                container.innerHTML = html;
+            } catch (err) {
+                container.innerHTML = `<p class="text-red-400">Error: ${err.message}</p>`;
+            }
+        }
+
+        document.getElementById('refresh-assets-btn').addEventListener('click', loadAssets);
+        document.getElementById('refresh-companies-btn').addEventListener('click', () => { loadCompanies(); loadDevices(); });
+        document.getElementById('refresh-devices-btn').addEventListener('click', loadDevices);
+        document.getElementById('assets-company-filter').addEventListener('change', loadAssets);
+
+        // --- Dark/Light Mode Toggle ---
+        const darkModeBtn = document.getElementById('dark-mode-btn');
+        const lightModeBtn = document.getElementById('light-mode-btn');
+        const helpModeBtn = document.getElementById('help-mode-btn');
+
+        function setDarkMode() {
+            document.body.classList.remove('light-mode');
+            darkModeBtn.classList.add('active');
+            lightModeBtn.classList.remove('active');
+            localStorage.setItem('theme', 'dark');
+        }
+
+        function setLightMode() {
+            document.body.classList.add('light-mode');
+            lightModeBtn.classList.add('active');
+            darkModeBtn.classList.remove('active');
+            localStorage.setItem('theme', 'light');
+        }
+
+        function toggleHelpMode() {
+            document.body.classList.toggle('help-mode');
+            helpModeBtn.classList.toggle('active');
+            localStorage.setItem('helpMode', document.body.classList.contains('help-mode'));
+        }
+
+        darkModeBtn.addEventListener('click', setDarkMode);
+        lightModeBtn.addEventListener('click', setLightMode);
+        helpModeBtn.addEventListener('click', toggleHelpMode);
+
+        // Load saved preferences
+        if (localStorage.getItem('theme') === 'light') {
+            setLightMode();
+        }
+        if (localStorage.getItem('helpMode') === 'true') {
+            document.body.classList.add('help-mode');
+            helpModeBtn.classList.add('active');
+        }
     </script>
+
+    <!-- Footer -->
+    <footer class="mt-8 py-4 text-center text-gray-500 text-sm border-t border-gray-700">
+        <p>© 2025 Credain Inc</p>
+    </footer>
 </body>
 </html>

@@ -67,8 +67,8 @@ get_pid() {
 }
 
 is_running() {
-    local pid=$(get_pid)
-    if [ -n "$pid" ] && ps -p $pid > /dev/null; then
+    # Check if something is listening on the port
+    if lsof -iTCP:$PORT -sTCP:LISTEN &> /dev/null; then
         return 0 # Running
     else
         return 1 # Not running
@@ -137,15 +137,18 @@ start() {
         return 1
     fi
 
-    echo "Starting M5 API server in '$CONDA_ENV_NAME' env..."
+    echo "Starting API server in '$CONDA_ENV_NAME' env..."
     # Start uvicorn in the background using conda env
-    conda run -n $CONDA_ENV_NAME uvicorn $APP_MODULE --host $HOST --port $PORT --forwarded-allow-ips '*' &> $LOG_FILE &
-    echo $! > $PID_FILE
-
-    sleep 1 # Give it a second to start
-
-    if is_running; then
-        echo -e "${GREEN}Server started successfully (PID: $(get_pid)).${NC}"
+    conda run --no-capture-output -n $CONDA_ENV_NAME uvicorn $APP_MODULE --host $HOST --port $PORT --forwarded-allow-ips '*' &> $LOG_FILE &
+    
+    sleep 2 # Give it time to start
+    
+    # Get the actual Python process PID (not conda wrapper)
+    local python_pid=$(lsof -iTCP:$PORT -sTCP:LISTEN -t 2>/dev/null)
+    
+    if [ -n "$python_pid" ]; then
+        echo $python_pid > $PID_FILE
+        echo -e "${GREEN}Server started successfully (PID: $python_pid).${NC}"
         echo "Logs available at: $LOG_FILE"
     else
         echo -e "${RED}Server failed to start.${NC}"
@@ -155,15 +158,23 @@ start() {
 }
 
 stop() {
-    local pid=$(get_pid)
     if ! is_running; then
         echo -e "${YELLOW}Server is not running.${NC}"
         rm -f $PID_FILE # Clean up stale PID file
         return
     fi
 
-    echo "Stopping M5 API server (PID: $pid)..."
-    kill $pid
+    # Get PID from port (more reliable)
+    local pid=$(lsof -iTCP:$PORT -sTCP:LISTEN -t 2>/dev/null)
+    
+    if [ -z "$pid" ]; then
+        echo -e "${YELLOW}Could not find process on port $PORT.${NC}"
+        rm -f $PID_FILE
+        return
+    fi
+
+    echo "Stopping API server (PID: $pid)..."
+    kill $pid 2>/dev/null
     
     # Wait and verify
     sleep 1
@@ -171,22 +182,23 @@ stop() {
         echo -e "${GREEN}Server stopped successfully.${NC}"
         rm -f $PID_FILE
     else
-        echo -e "${RED}Failed to stop server. Trying force kill...${NC}"
-        kill -9 $pid
+        echo -e "${YELLOW}Trying force kill...${NC}"
+        kill -9 $pid 2>/dev/null
         sleep 1
         if ! is_running; then
             echo -e "${GREEN}Server force-killed.${NC}"
             rm -f $PID_FILE
         else
-            echo -e "${RED}Failed to kill process $pid. Please check manually.${NC}"
+            echo -e "${RED}Failed to kill process. Please check manually.${NC}"
         fi
     fi
 }
 
 status() {
     if is_running; then
-        echo -e "${GREEN}Server is RUNNING (PID: $(get_pid)).${NC}"
-        echo "API should be available at: http://$HOST:$PORT"
+        local pid=$(lsof -iTCP:$PORT -sTCP:LISTEN -t 2>/dev/null)
+        echo -e "${GREEN}Server is RUNNING (PID: $pid).${NC}"
+        echo "API available at: http://localhost:$PORT"
     else
         echo -e "${RED}Server is STOPPED.${NC}"
     fi
@@ -208,10 +220,11 @@ reset() {
     rm -f $LOG_FILE
     
     echo "Clearing mock database..."
-    echo "{\"assets\": {}}" > data/db.json
+    echo "{\"companies\": {}, \"assets\": {}}" > data/db.json
     
-    echo "Clearing mock ledger..."
-    echo "Timestamp,LedgerCode,Asset,Value,Unit" > data/ledger.csv
+    echo "Clearing mock ledgers..."
+    rm -rf data/ledgers
+    mkdir -p data/ledgers
 
     echo "Restarting server..."
     start
@@ -278,14 +291,148 @@ test() {
     fi
 }
 
+# --- Interactive Menu ---
+show_menu() {
+    clear
+    echo -e "${GREEN}╔═══════════════════════════════════════════════════════════╗${NC}"
+    echo -e "${GREEN}║         CredainRWA - Stage 1.5 Control Panel              ║${NC}"
+    echo -e "${GREEN}╚═══════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+    
+    # Show current status
+    if is_running; then
+        echo -e "  Status: ${GREEN}● RUNNING${NC} (PID: $(get_pid))"
+        echo -e "  API:    ${GREEN}http://localhost:$PORT${NC}"
+        echo -e "  Docs:   ${GREEN}http://localhost:$PORT/docs${NC}"
+    else
+        echo -e "  Status: ${RED}○ STOPPED${NC}"
+    fi
+    echo ""
+    echo -e "${YELLOW}─────────────────────────────────────────────────────────────${NC}"
+    echo ""
+    echo "  What would you like to do?"
+    echo ""
+    
+    if is_running; then
+        echo -e "    ${GREEN}1)${NC} Open Dashboard"
+        echo -e "    ${GREEN}2)${NC} View Logs"
+        echo -e "    ${GREEN}3)${NC} Stop Server"
+        echo -e "    ${GREEN}4)${NC} Reset & Restart (clear all data)"
+        echo -e "    ${GREEN}5)${NC} Run Tests"
+    else
+        echo -e "    ${GREEN}1)${NC} Start Application"
+        echo -e "    ${GREEN}2)${NC} Run Tests"
+        echo -e "    ${GREEN}3)${NC} Setup Environment"
+    fi
+    echo ""
+    echo -e "    ${RED}0)${NC} Exit"
+    echo ""
+    echo -e "${YELLOW}─────────────────────────────────────────────────────────────${NC}"
+}
+
+open_dashboard() {
+    echo "Opening dashboard in browser..."
+    # macOS
+    if command -v open &> /dev/null; then
+        open "index.html"
+    # Linux
+    elif command -v xdg-open &> /dev/null; then
+        xdg-open "index.html"
+    else
+        echo -e "${YELLOW}Could not auto-open browser.${NC}"
+        echo "Please open index.html manually in your browser."
+    fi
+}
+
+start_and_open() {
+    start
+    if is_running; then
+        sleep 1
+        open_dashboard
+        echo ""
+        echo -e "${GREEN}✓ Server is running and dashboard is open!${NC}"
+        echo -e "  Click ${GREEN}'Start Feed'${NC} in the dashboard to begin."
+    fi
+}
+
+restart() {
+    echo "Restarting server..."
+    stop
+    sleep 1
+    start
+}
+
+run_interactive() {
+    while true; do
+        show_menu
+        echo -n "  Enter choice: "
+        read -r choice
+        echo ""
+        
+        if is_running; then
+            # Menu when server is RUNNING
+            case $choice in
+                1)
+                    open_dashboard
+                    ;;
+                2)
+                    logs
+                    ;;
+                3)
+                    stop
+                    ;;
+                4)
+                    reset
+                    ;;
+                5)
+                    test
+                    ;;
+                0)
+                    echo -e "${GREEN}Goodbye!${NC}"
+                    exit 0
+                    ;;
+                *)
+                    echo -e "${RED}Invalid option. Please try again.${NC}"
+                    ;;
+            esac
+        else
+            # Menu when server is STOPPED
+            case $choice in
+                1)
+                    start_and_open
+                    ;;
+                2)
+                    test
+                    ;;
+                3)
+                    setup
+                    ;;
+                0)
+                    echo -e "${GREEN}Goodbye!${NC}"
+                    exit 0
+                    ;;
+                *)
+                    echo -e "${RED}Invalid option. Please try again.${NC}"
+                    ;;
+            esac
+        fi
+        
+        echo ""
+        echo -n "Press Enter to continue..."
+        read -r
+    done
+}
+
 # --- Command-line Argument Parsing ---
 COMMAND=$1
 
+# If no command provided, run interactive menu
 if [ -z "$COMMAND" ]; then
-    echo "Usage: $0 {setup|start|stop|status|logs|reset}"
-    exit 1
+    run_interactive
+    exit 0
 fi
 
+# Otherwise, handle command-line arguments
 case $COMMAND in
     setup)
         setup
@@ -305,13 +452,21 @@ case $COMMAND in
     reset)
         reset
         ;;
+    restart)
+        restart
+        ;;
+    run)
+        # Quick command to start and open dashboard
+        start_and_open
+        ;;
     test)
         shift # Remove 'test' from arguments
         test "$@"
         ;;
     *)
         echo -e "${RED}Unknown command: $COMMAND${NC}"
-        echo "Usage: $0 {setup|start|stop|status|logs|reset|test}"
+        echo "Usage: $0 {setup|start|stop|restart|status|logs|reset|run|test}"
+        echo "Or run without arguments for interactive menu."
         exit 1
         ;;
 esac

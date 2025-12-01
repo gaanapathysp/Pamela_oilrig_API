@@ -1,0 +1,44 @@
+{
+  "companies": [
+    {
+      "name": "Kisosen Energy",
+      "description": "Oil field energy provider specializing in microgrid solutions"
+    },
+    {
+      "name": "Transcendence USA",
+      "description": "Natural gas processing and distribution"
+    }
+  ],
+  "devices": [
+    {
+      "company_name": "Kisosen Energy",
+      "device_id": "GENSET-POWER-01",
+      "device_type": "Generator",
+      "facility_id": "OILFIELD-DELTA-01"
+    },
+    {
+      "company_name": "Kisosen Energy",
+      "device_id": "SOLAR-PANEL-01",
+      "device_type": "Solar Array",
+      "facility_id": "OILFIELD-DELTA-01"
+    },
+    {
+      "company_name": "Kisosen Energy",
+      "device_id": "BATTERY-STORAGE-01",
+      "device_type": "Battery Storage",
+      "facility_id": "OILFIELD-DELTA-01"
+    },
+    {
+      "company_name": "Transcendence USA",
+      "device_id": "GAS-FLOW-01",
+      "device_type": "Flow Meter",
+      "facility_id": "OILFIELD-EAGLE-09"
+    },
+    {
+      "company_name": "Transcendence USA",
+      "device_id": "COMPRESSOR-01",
+      "device_type": "Gas Compressor",
+      "facility_id": "OILFIELD-EAGLE-09"
+    }
+  ]
+}
