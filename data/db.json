@@ -1,1 +1,76 @@
-{"companies": {}, "assets": {}}
+{
+  "companies": {
+    "COMP-KISOSEN-ENERGY-123": {
+      "assets": {
+        "OILFIELD-DELTA-01": {
+          "assetName": "Kisosen Energy Asset",
+          "ledgerCode": "AFC-600",
+          "msClass": "M1",
+          "masterTitleId": "TC-TRANS-5218",
+          "tokenId": "410424B2",
+          "siteName": "Oilfield Site",
+          "facilityId": "OILFIELD-DELTA-01",
+          "company_id": "COMP-KISOSEN-ENERGY-123",
+          "latitude": 26.6542,
+          "longitude": -87.6204,
+          "utilization": 80.38,
+          "sensorType": "Power",
+          "lastReading": {
+            "partner": "Kisosen Energy",
+            "companyId": "KISOSEN-001",
+            "company_id": "COMP-KISOSEN-ENERGY-123",
+            "facilityId": "OILFIELD-DELTA-01",
+            "assetId": "MICROGRID-GENSET-01",
+            "sensorId": "GENSET-POWER-01",
+            "measurementType": "power_output_kw",
+            "unit": "kW",
+            "value": 482.3,
+            "periodStart": "2025-12-01T00:00:00Z",
+            "periodEnd": "2025-12-01T01:00:00Z",
+            "metadata": {
+              "sourceSystem": "SCADA",
+              "quality": "GOOD",
+              "notes": "Hourly average active power output"
+            }
+          }
+        }
+      }
+    },
+    "COMP-TRANSCENDENCE-USA-456": {
+      "assets": {
+        "OILFIELD-EAGLE-09": {
+          "assetName": "Transcendence USA Asset",
+          "ledgerCode": "AFC-956",
+          "msClass": "M2",
+          "masterTitleId": "TC-TRANS-2674",
+          "tokenId": "D9141647",
+          "siteName": "Oilfield Site",
+          "facilityId": "OILFIELD-EAGLE-09",
+          "company_id": "COMP-TRANSCENDENCE-USA-456",
+          "latitude": 30.9598,
+          "longitude": -84.2904,
+          "utilization": 141.75,
+          "sensorType": "Pressure",
+          "lastReading": {
+            "partner": "Transcendence USA",
+            "companyId": "TRANSCENDENCE-001",
+            "company_id": "COMP-TRANSCENDENCE-USA-456",
+            "facilityId": "OILFIELD-EAGLE-09",
+            "assetId": "COMPRESSOR-01",
+            "sensorId": "COMPRESSOR-PRESSURE-01",
+            "measurementType": "pressure_psi",
+            "unit": "PSI",
+            "value": 850.5,
+            "periodStart": "2025-12-01T02:00:00Z",
+            "periodEnd": "2025-12-01T03:00:00Z",
+            "metadata": {
+              "sourceSystem": "SCADA-v3.2",
+              "quality": "verified"
+            }
+          }
+        }
+      }
+    }
+  },
+  "assets": {}
+}

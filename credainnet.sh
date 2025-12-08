@@ -23,7 +23,7 @@ PID_FILE="credainrwa_api.pid"
 APP_MODULE="main:app"
 HOST="0.0.0.0"
 PORT="8000"
-CONDA_ENV_NAME="kosha"
+VENV_DIR=".venv"
 
 # --- Colors ---
 GREEN="\033[0;32m"
@@ -45,17 +45,29 @@ check_command() {
     fi
 }
 
-# Check for Python virtual environment or conda env
+# Check for Python virtual environment
 check_env() {
-    if [ -z "$CONDA_DEFAULT_ENV" ] && [ -z "$VIRTUAL_ENV" ]; then
-        echo -e "${YELLOW}Warning: Not running in a Python virtual environment or conda environment.${NC}"
-        echo "This script manages the environment automatically via 'conda run',"
-        echo "but for development, you may want to activate it:"
-        echo "${GREEN}conda activate $CONDA_ENV_NAME${NC}"
-    elif [ "$CONDA_DEFAULT_ENV" != "$CONDA_ENV_NAME" ] && [ -n "$CONDA_DEFAULT_ENV" ]; then
-        echo -e "${YELLOW}Warning: You are in conda env '$CONDA_DEFAULT_ENV', not '$CONDA_ENV_NAME'.${NC}"
+    if [ ! -d "$VENV_DIR" ]; then
+        echo -e "${RED}Error: Virtual environment not found at $VENV_DIR${NC}"
+        echo "Please run: ${GREEN}./credainnet.sh setup${NC} to create it."
+        return 1
     fi
-    
+    return 0
+}
+
+# Activate virtual environment
+activate_venv() {
+    # Check which activation script exists
+    if [ -f "$VENV_DIR/Scripts/activate" ]; then
+        # Windows
+        source "$VENV_DIR/Scripts/activate"
+    elif [ -f "$VENV_DIR/bin/activate" ]; then
+        # Linux/Mac
+        source "$VENV_DIR/bin/activate"
+    else
+        echo -e "${RED}Error: Could not find activation script in $VENV_DIR${NC}"
+        return 1
+    fi
 }
 
 get_pid() {
@@ -68,10 +80,21 @@ get_pid() {
 
 is_running() {
     # Check if something is listening on the port
-    if lsof -iTCP:$PORT -sTCP:LISTEN &> /dev/null; then
-        return 0 # Running
+    if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+        # Windows - check PID file and process
+        local pid=$(get_pid)
+        if [ -n "$pid" ] && ps -p $pid > /dev/null 2>&1; then
+            return 0 # Running
+        else
+            return 1 # Not running
+        fi
     else
-        return 1 # Not running
+        # Linux/Mac - use lsof
+        if lsof -iTCP:$PORT -sTCP:LISTEN &> /dev/null; then
+            return 0 # Running
+        else
+            return 1 # Not running
+        fi
     fi
 }
 
@@ -79,19 +102,35 @@ is_running() {
 
 setup() {
     echo "Checking prerequisites..."
-    check_command "python3"
-    check_command "conda"
     
-    echo "Checking for conda environment '$CONDA_ENV_NAME'..."
-    if ! conda env list | grep -q "^$CONDA_ENV_NAME "; then
-        echo "Creating conda environment '$CONDA_ENV_NAME'..."
-        conda create -n $CONDA_ENV_NAME python=3.9 -y
+    # Check for Python
+    if command -v python3 &> /dev/null; then
+        PYTHON_CMD="python3"
+    elif command -v python &> /dev/null; then
+        PYTHON_CMD="python"
+    else
+        echo -e "${RED}Error: Python not found. Please install Python 3.7+${NC}"
+        exit 1
+    fi
+    
+    echo "Using Python: $($PYTHON_CMD --version)"
+    
+    # Check if virtual environment exists
+    if [ -d "$VENV_DIR" ]; then
+        echo "Virtual environment already exists at $VENV_DIR"
+    else
+        echo "Creating virtual environment at $VENV_DIR..."
+        $PYTHON_CMD -m venv "$VENV_DIR"
         if [ $? -ne 0 ]; then
-            echo -e "${RED}Failed to create conda environment.${NC}"
+            echo -e "${RED}Failed to create virtual environment.${NC}"
             exit 1
         fi
-    else
-        echo "Conda environment '$CONDA_ENV_NAME' already exists."
+    fi
+    
+    # Activate virtual environment
+    if ! activate_venv; then
+        echo -e "${RED}Failed to activate virtual environment.${NC}"
+        exit 1
     fi
     
     echo "Creating requirements.txt..."
@@ -108,52 +147,94 @@ EOF
     echo "Creating logs directory..."
     mkdir -p logs
 
-    echo "Installing required Python packages in conda env '$CONDA_ENV_NAME'..."
-    conda run -n $CONDA_ENV_NAME pip install -r requirements.txt
+    echo "Installing required Python packages..."
+    # Check if pip is available after activation
+    if ! command -v pip &> /dev/null; then
+        echo -e "${RED}Error: pip not found after activating virtual environment.${NC}"
+        echo "Trying to use python -m pip instead..."
+        python -m pip install --upgrade pip
+        python -m pip install -r requirements.txt
+    else
+        pip install --upgrade pip
+        pip install -r requirements.txt
+    fi
     
     if [ $? -eq 0 ]; then
         echo -e "${GREEN}Setup complete.${NC}"
-        echo "To activate the environment: ${GREEN}conda activate $CONDA_ENV_NAME${NC}"
-        echo "Then run: ${GREEN}./credainnet.sh start${NC}"
+        echo "The virtual environment is at: ${GREEN}$VENV_DIR${NC}"
+        echo "Run: ${GREEN}./credainnet.sh start${NC} to start the server"
     else
         echo -e "${RED}Setup failed. Please check output for errors.${NC}"
     fi
 }
 
 start() {
-    check_command "conda"
-    check_command "lsof" # Port check dependency
-    check_env
-
-    if is_running; then
-        echo -e "${YELLOW}Server is already running (PID: $(get_pid)).${NC}"
-        return
-    fi
-
-    # Port conflict check
-    if lsof -i :$PORT &> /dev/null; then
-        echo -e "${RED}Error: Port $PORT is already in use.${NC}"
-        echo "Please stop the other service or change the PORT in $0."
+    # Check environment exists
+    if ! check_env; then
         return 1
     fi
+    
+    # Check for lsof on Windows
+    if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+        # On Windows, use netstat instead of lsof
+        check_port_windows() {
+            netstat -an | grep ":$PORT " | grep "LISTENING" &> /dev/null
+        }
+        
+        if check_port_windows; then
+            echo -e "${YELLOW}Server might already be running on port $PORT.${NC}"
+            return
+        fi
+    else
+        check_command "lsof" # Port check dependency
+        if is_running; then
+            echo -e "${YELLOW}Server is already running (PID: $(get_pid)).${NC}"
+            return
+        fi
+        
+        # Port conflict check
+        if lsof -i :$PORT &> /dev/null; then
+            echo -e "${RED}Error: Port $PORT is already in use.${NC}"
+            echo "Please stop the other service or change the PORT in $0."
+            return 1
+        fi
+    fi
 
-    echo "Starting API server in '$CONDA_ENV_NAME' env..."
-    # Start uvicorn in the background using conda env
-    conda run --no-capture-output -n $CONDA_ENV_NAME uvicorn $APP_MODULE --host $HOST --port $PORT --forwarded-allow-ips '*' &> $LOG_FILE &
+    echo "Starting API server..."
+    
+    # Activate virtual environment
+    activate_venv
+    
+    # Start uvicorn in the background
+    uvicorn $APP_MODULE --host $HOST --port $PORT --forwarded-allow-ips '*' &> $LOG_FILE &
+    local uvicorn_pid=$!
     
     sleep 2 # Give it time to start
     
-    # Get the actual Python process PID (not conda wrapper)
-    local python_pid=$(lsof -iTCP:$PORT -sTCP:LISTEN -t 2>/dev/null)
-    
-    if [ -n "$python_pid" ]; then
-        echo $python_pid > $PID_FILE
-        echo -e "${GREEN}Server started successfully (PID: $python_pid).${NC}"
-        echo "Logs available at: $LOG_FILE"
+    # On Windows, we'll use the uvicorn PID directly
+    if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+        if ps -p $uvicorn_pid > /dev/null 2>&1; then
+            echo $uvicorn_pid > $PID_FILE
+            echo -e "${GREEN}Server started successfully (PID: $uvicorn_pid).${NC}"
+            echo "Logs available at: $LOG_FILE"
+        else
+            echo -e "${RED}Server failed to start.${NC}"
+            echo "Check $LOG_FILE for details."
+            rm -f $PID_FILE
+        fi
     else
-        echo -e "${RED}Server failed to start.${NC}"
-        echo "Check $LOG_FILE for details."
-        rm -f $PID_FILE
+        # Linux/Mac - use lsof
+        local python_pid=$(lsof -iTCP:$PORT -sTCP:LISTEN -t 2>/dev/null)
+        
+        if [ -n "$python_pid" ]; then
+            echo $python_pid > $PID_FILE
+            echo -e "${GREEN}Server started successfully (PID: $python_pid).${NC}"
+            echo "Logs available at: $LOG_FILE"
+        else
+            echo -e "${RED}Server failed to start.${NC}"
+            echo "Check $LOG_FILE for details."
+            rm -f $PID_FILE
+        fi
     fi
 }
 
@@ -233,6 +314,17 @@ reset() {
 test() {
     echo "Running CredainRWA test suite..."
     
+    # Check environment
+    if ! check_env; then
+        return 1
+    fi
+    
+    # Activate virtual environment
+    if ! activate_venv; then
+        echo -e "${RED}Failed to activate virtual environment.${NC}"
+        return 1
+    fi
+    
     # Check if test directory exists
     if [ ! -d "tests" ]; then
         echo -e "${RED}Error: tests/ directory not found.${NC}"
@@ -242,7 +334,12 @@ test() {
     
     # Install test dependencies if needed
     echo "Installing test dependencies..."
-    conda run -n $CONDA_ENV_NAME pip install -r tests/requirements.txt
+    if ! command -v pip &> /dev/null; then
+        echo "Using python -m pip..."
+        python -m pip install -r tests/requirements.txt
+    else
+        pip install -r tests/requirements.txt
+    fi
     
     if [ $? -ne 0 ]; then
         echo -e "${RED}Failed to install test dependencies.${NC}"
@@ -251,7 +348,12 @@ test() {
     
     # Install Playwright browsers if needed
     echo "Installing Playwright browsers..."
-    conda run -n $CONDA_ENV_NAME playwright install chromium
+    if ! command -v playwright &> /dev/null; then
+        echo "Using python -m playwright..."
+        python -m playwright install chromium
+    else
+        playwright install chromium
+    fi
     
     if [ $? -ne 0 ]; then
         echo -e "${YELLOW}Warning: Playwright browser installation failed.${NC}"
@@ -260,7 +362,7 @@ test() {
     
     # Start server in background for frontend tests
     echo "Starting server for frontend tests..."
-    conda run -n $CONDA_ENV_NAME uvicorn $APP_MODULE --host $HOST --port $PORT --forwarded-allow-ips '*' &> /dev/null &
+    uvicorn $APP_MODULE --host $HOST --port $PORT --forwarded-allow-ips '*' &> /dev/null &
     SERVER_PID=$!
     
     # Wait for server to start
@@ -274,7 +376,7 @@ test() {
     fi
     
     echo "Running tests..."
-    conda run -n $CONDA_ENV_NAME python tests/run_tests.py "$@"
+    python tests/run_tests.py "$@"
     
     TEST_EXIT_CODE=$?
     
