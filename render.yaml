@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: pamela-oilrig-api
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "uvicorn main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: CREDAINRWA_API_KEY
+        generateValue: true
